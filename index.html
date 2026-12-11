@@ -1,0 +1,373 @@
+﻿<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>生日快樂 · 專屬驚喜</title>
+<!--
+  ===== 自訂說明（改完可刪除本段）=====
+  1. 封面不透露目的地；拆開信封後才公布峇里島（Bali）。
+  2. 日期、景點、留言可自行取代。
+  3. 部署到 GitHub Pages：將此檔重新命名為 index.html，放到 repo 根目錄，
+     於 Settings → Pages 選擇分支即可發佈。
+-->
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+TC:wght@400;600;700;900&family=Noto+Sans+TC:wght@300;400;500;700&display=swap">
+<style>
+  :root{
+    --coral:#ff7e67;
+    --rose:#ff6b9d;
+    --rose-deep:#c2185b;
+    --sun:#ffb35c;
+    --sea:#2fb8b0;
+    --sea-deep:#1b8f8a;
+    --cream:#fff9f2;
+    --blush:#ffe3ec;
+    --gold:#e8b45a;
+    --ink:#46303a;
+    --shadow:0 12px 32px rgba(194,24,91,.16);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+    color:var(--ink);
+    background:linear-gradient(180deg,#fff3ee 0%,#ffeef3 35%,#f2fbf9 100%);
+    overflow:hidden;
+  }
+
+  /* 漂浮元素 */
+  .floaters{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;}
+  .floaters span{position:absolute;bottom:-10%;font-size:18px;opacity:.35;animation:floatUp linear infinite;}
+  @keyframes floatUp{
+    0%{transform:translateY(0) rotate(0);opacity:0;}
+    10%{opacity:.4;}
+    100%{transform:translateY(-120vh) rotate(30deg);opacity:0;}
+  }
+
+  /* ---------- 翻頁容器 ---------- */
+  .deck{height:100dvh;overflow-y:scroll;scroll-snap-type:y mandatory;position:relative;z-index:1;}
+  .page{
+    min-height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;
+    display:flex;flex-direction:column;justify-content:center;
+    padding:56px 22px 72px;max-width:480px;margin:0 auto;width:100%;
+  }
+
+  /* 頁碼圓點 */
+  .dots{position:fixed;top:18px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:20;}
+  .dots i{width:8px;height:8px;border-radius:50%;background:#e9b9c8;display:block;transition:all .3s;}
+  .dots i.active{background:var(--rose-deep);transform:scale(1.3);}
+
+  /* ---------- 按鈕 ---------- */
+  .cta{
+    display:inline-block;border:none;cursor:pointer;
+    background:linear-gradient(135deg,var(--coral),var(--rose-deep));
+    color:#fff;font-size:16px;font-weight:700;letter-spacing:.08em;
+    padding:15px 34px;border-radius:999px;box-shadow:var(--shadow);transition:transform .2s ease;
+  }
+  .cta:active{transform:scale(.96);}
+  .cta.ghost{background:#fff;color:var(--rose-deep);border:1px solid var(--rose);box-shadow:none;}
+  .page-nav{margin-top:26px;display:flex;flex-direction:column;gap:12px;align-items:center;}
+
+  /* ---------- 封面 ---------- */
+  .cover{text-align:center;}
+  .cover .badge{
+    display:inline-block;padding:8px 18px;border-radius:999px;
+    background:#fff;color:var(--coral);border:1px solid var(--coral);
+    font-size:12px;letter-spacing:.18em;margin-bottom:22px;
+  }
+  .cover h1{
+    font-family:"Noto Serif TC",serif;font-weight:900;font-size:32px;line-height:1.45;
+    background:linear-gradient(135deg,var(--coral),var(--rose-deep));
+    -webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:14px;
+  }
+  .cover p.sub{font-size:15px;line-height:1.9;color:#7a5563;margin-bottom:24px;}
+  .scene{width:100%;max-width:400px;margin:0 auto 18px;display:block;filter:drop-shadow(0 10px 20px rgba(255,126,103,.25));}
+
+  /* ---------- 標題 ---------- */
+  .sec-title{font-family:"Noto Serif TC",serif;font-weight:700;font-size:22px;color:var(--rose-deep);text-align:center;margin-bottom:6px;}
+  .sec-sub{text-align:center;font-size:13px;color:#9b7483;margin-bottom:24px;}
+
+  /* ---------- 禮物信封 ---------- */
+  .envelope{background:var(--cream);border-radius:24px;box-shadow:var(--shadow);padding:28px 22px;text-align:center;}
+  .env-box{position:relative;width:200px;height:130px;margin:0 auto 18px;cursor:pointer;}
+  .env-body{position:absolute;inset:0;background:var(--blush);border-radius:14px;border:2px solid var(--rose);}
+  .env-flap{
+    position:absolute;top:0;left:0;width:0;height:0;
+    border-left:100px solid transparent;border-right:100px solid transparent;
+    border-top:70px solid var(--rose);transform-origin:top center;transition:transform .4s ease;z-index:2;
+  }
+  .env-heart{position:absolute;top:48%;left:50%;transform:translate(-50%,-50%);font-size:34px;z-index:3;}
+  .env-box.open .env-flap{transform:rotateX(180deg);}
+  .env-hint{font-size:13px;color:#9b7483;margin-bottom:14px;}
+  .reveal-card{display:none;animation:pop .5s ease;}
+  .reveal-card.show{display:block;}
+  @keyframes pop{from{opacity:0;transform:scale(.92);}to{opacity:1;transform:scale(1);}}
+  .reveal-card .tag{display:inline-block;background:#fff;color:var(--gold);border:1px solid var(--gold);border-radius:999px;font-size:12px;padding:5px 14px;margin-bottom:12px;letter-spacing:.1em;}
+  .reveal-card h3{font-family:"Noto Serif TC",serif;font-size:21px;color:var(--rose-deep);margin-bottom:8px;}
+  .reveal-card p{font-size:14px;line-height:1.8;color:#7a5563;}
+  .reveal-card .place{font-size:16px;color:var(--sea-deep);font-weight:600;}
+
+  /* ---------- 全包內容 ---------- */
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .item{background:#fff;border-radius:20px;padding:20px 16px;box-shadow:0 6px 18px rgba(194,24,91,.08);}
+  .item .icon{font-size:28px;margin-bottom:10px;}
+  .item h4{font-size:15px;margin-bottom:4px;}
+  .item p{font-size:12px;line-height:1.7;color:#9b7483;}
+
+  /* ---------- 景點明信片 ---------- */
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .postcard{border-radius:22px;overflow:hidden;box-shadow:0 8px 22px rgba(27,143,138,.16);background:#fff;}
+  .postcard .pic{height:96px;display:flex;align-items:center;justify-content:center;font-size:38px;position:relative;}
+  .postcard .pic::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(0,0,0,.12));}
+  .p-ubud{background:linear-gradient(135deg,#9fd88a,#3fa67a);}
+  .p-kuta{background:linear-gradient(135deg,#7fd6e8,#2f9fd0);}
+  .p-seminyak{background:linear-gradient(135deg,#ffb35c,#ff6b8a);}
+  .p-garuda{background:linear-gradient(135deg,#8fb8ff,#3f7fd0);}
+  .postcard .body{padding:14px 15px;}
+  .postcard h4{font-size:15px;margin-bottom:3px;}
+  .postcard p{font-size:12px;line-height:1.6;color:#9b7483;}
+
+  /* ---------- 信件 ---------- */
+  .letter{background:var(--cream);border:1px dashed var(--gold);border-radius:24px;padding:28px 22px;}
+  .letter p{font-family:"Noto Serif TC",serif;font-size:15px;line-height:2.1;}
+  .letter .sign{margin-top:18px;text-align:right;color:var(--rose-deep);font-weight:600;}
+
+  /* ---------- 確認 ---------- */
+  /* ---------- 最後一頁 · 時尚登機證 ---------- */
+  .promise{text-align:center;}
+  .promise-label{font-size:11px;letter-spacing:.35em;color:var(--gold);margin-bottom:14px;}
+  .promise-title{font-family:"Noto Serif TC",serif;font-weight:900;font-size:28px;line-height:1.5;color:var(--ink);margin-bottom:26px;}
+  .pass{display:flex;border-radius:20px;overflow:hidden;box-shadow:0 14px 36px rgba(70,48,58,.22);background:#fff;text-align:left;}
+  .pass-main{flex:1;padding:22px 20px;}
+  .pass-row{display:flex;justify-content:space-between;align-items:baseline;padding:8px 0;border-bottom:1px dashed #eee;}
+  .pass-row:last-child{border-bottom:none;}
+  .pass-k{font-size:10px;letter-spacing:.2em;color:#9b7483;}
+  .pass-v{font-family:"Noto Serif TC",serif;font-weight:700;font-size:15px;}
+  .pass-v.big{font-size:20px;color:var(--rose-deep);}
+  .pass-stub{width:88px;background:linear-gradient(160deg,#2b1d24,#4a2b36);color:#f3e3d2;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:18px 0;border-left:2px dashed rgba(255,255,255,.25);}
+  .stub-text{font-size:10px;letter-spacing:.2em;text-align:center;line-height:1.6;}
+  .stub-names{font-family:"Noto Serif TC",serif;font-size:12px;text-align:center;line-height:1.7;color:var(--gold);}
+  .pass-confirmed{display:none;}
+  .pass-confirmed.show{display:block;animation:pop .5s ease;}
+  .seal{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--gold),#d49a3f);color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;margin:0 auto 16px;box-shadow:0 8px 20px rgba(232,180,90,.4);}
+  .pass-confirmed h3{font-family:"Noto Serif TC",serif;font-size:26px;letter-spacing:.15em;color:var(--ink);margin-bottom:8px;}
+  .pass-confirmed p{font-size:14px;color:var(--rose-deep);margin-bottom:6px;}
+  .conf-date{font-size:12px;color:#9b7483;}
+
+  footer{text-align:center;padding:20px 0;font-size:12px;color:#b98f9e;}
+</style>
+</head>
+<body>
+
+<div class="floaters" id="floaters"></div>
+<div class="dots" id="dots"></div>
+
+<div class="deck" id="deck">
+
+  <!-- ===== 第 1 頁 · 封面 ===== -->
+  <section class="page cover" data-page="1">
+    <span class="badge">BIRTHDAY SURPRISE</span>
+    <svg class="scene" viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg" aria-label="夕陽海灘">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffd9a0"/>
+          <stop offset=".55" stop-color="#ff9e7d"/>
+          <stop offset="1" stop-color="#c25a8a"/>
+        </linearGradient>
+        <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#3fc9c0"/>
+          <stop offset="1" stop-color="#1b8f8a"/>
+        </linearGradient>
+        <radialGradient id="sunGlow" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stop-color="#fff3d6" stop-opacity=".9"/>
+          <stop offset="1" stop-color="#fff3d6" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <rect width="480" height="200" fill="url(#sky)"/>
+      <circle cx="240" cy="135" r="75" fill="url(#sunGlow)"/>
+      <circle cx="240" cy="135" r="40" fill="#ffd77a"/>
+      <ellipse cx="110" cy="64" rx="40" ry="12" fill="#fff" opacity=".35"/>
+      <ellipse cx="380" cy="88" rx="46" ry="13" fill="#fff" opacity=".3"/>
+      <rect y="190" width="480" height="110" fill="url(#sea)"/>
+      <path d="M0 205 Q 120 195 240 205 T 480 205" stroke="#fff" stroke-width="3" fill="none" opacity=".5"/>
+      <path d="M0 230 Q 120 222 240 230 T 480 230" stroke="#fff" stroke-width="2.5" fill="none" opacity=".35"/>
+      <path d="M0 258 Q 120 250 240 258 T 480 258" stroke="#fff" stroke-width="2" fill="none" opacity=".25"/>
+    </svg>
+    <h1>生日快樂，Wubbae</h1>
+    <p class="sub">這一年你辛苦了<br>我準備了一份最重要的生日驚喜，等你親手打開。</p>
+    <div class="page-nav">
+      <button class="cta" onclick="goPage(2)">走向驚喜 🎁</button>
+    </div>
+  </section>
+
+  <!-- ===== 第 2 頁 · 拆信封公布目的地 ===== -->
+  <section class="page" data-page="2">
+    <h2 class="sec-title">專屬生日禮物</h2>
+    <p class="sec-sub">輕點信封，打開屬於你的驚喜</p>
+    <div class="envelope">
+      <div class="env-box" id="envBox" onclick="openGift()">
+        <div class="env-body"></div>
+        <div class="env-flap"></div>
+        <div class="env-heart">💌</div>
+      </div>
+      <p class="env-hint" id="envHint">點擊信封開啟</p>
+      <div class="reveal-card" id="revealCard">
+        <span class="tag">ALL-INCLUSIVE TRIP</span>
+        <h3>一場 Hobbae 全包的旅行 🌍</h3>
+        <p>目的地：<span class="place">印尼 · 峇里島（Bali）</span><br>日期：<strong>待定</strong><br>
+        機票、住宿、飲食，全部由我包，你只要負責開心 enjoy。</p>
+      </div>
+    </div>
+    <div class="page-nav">
+      <button class="cta ghost" onclick="goPage(3)">看看包含什麼 ›</button>
+    </div>
+  </section>
+
+  <!-- ===== 第 3 頁 · 全包內容 ===== -->
+  <section class="page" data-page="3">
+    <h2 class="sec-title">禮物包含什麼</h2>
+    <p class="sec-sub">全包，就是全部都包好</p>
+    <div class="grid">
+      <div class="item"><div class="icon">✈️</div><h4>來回機票</h4></div>
+      <div class="item"><div class="icon">🏨</div><h4>精品住宿</h4></div>
+      <div class="item"><div class="icon">🍽️</div><h4>特色餐飲</h4></div>
+      <div class="item"><div class="icon">🎡</div><h4>景點門票</h4></div>
+      <div class="item"><div class="icon">🚕</div><h4>交通接送</h4></div>
+      <div class="item"><div class="icon">🎁</div><h4>隱藏小驚喜</h4></div>
+    </div>
+    <div class="page-nav">
+      <button class="cta ghost" onclick="goPage(4)">想對你說的話 ›</button>
+    </div>
+  </section>
+
+  <!-- ===== 第 4 頁 · 給你的話 ===== -->
+  <section class="page" data-page="4">
+    <h2 class="sec-title">給你的生日話</h2>
+    <p class="sec-sub">想親口對你說的話</p>
+    <div class="letter">
+      <p>
+        親愛的：<br><br>
+        謝謝你出現在我的生命裡，陪我走過每一天。<br>
+        這次生日，我想把所有事情都攬在自己身上，
+        只為了讓你好好放個假、當個被寵愛的人。<br>
+        峇里島會有海風與夕陽，而我最想珍惜的風景，始終是你。
+      </p>
+      <div class="sign">—— 愛你的我 💖</div>
+    </div>
+    <div class="page-nav">
+      <button class="cta ghost" onclick="goPage(5)">最後一頁 ›</button>
+    </div>
+  </section>
+
+  <!-- ===== 第 5 頁 · 約定 ===== -->
+  <section class="page promise" data-page="5">
+    <p class="promise-label">OUR ESCAPE · BALI</p>
+    <h2 class="promise-title">一起，把日子<br>過成旅行</h2>
+
+    <div class="pass" id="passCard">
+      <div class="pass-main">
+        <div class="pass-row">
+          <span class="pass-k">FROM</span>
+          <span class="pass-v">MY HEART</span>
+        </div>
+        <div class="pass-row">
+          <span class="pass-k">TO</span>
+          <span class="pass-v big">BALI, ID</span>
+        </div>
+        <div class="pass-row">
+          <span class="pass-k">DATE</span>
+          <span class="pass-v">TBD</span>
+        </div>
+        <div class="pass-row">
+          <span class="pass-k">GUEST</span>
+          <span class="pass-v">Wubbae</span>
+        </div>
+      </div>
+      <div class="pass-stub">
+        <span class="stub-text">BOARDING<br>PASS</span>
+        <span class="stub-names">Wubbae<br>×<br>Hobbae</span>
+      </div>
+    </div>
+
+    <div class="pass-confirmed" id="passConfirmed">
+      <div class="seal">✦</div>
+      <h3>IT'S A DATE</h3>
+      <p>Wubbae × Hobbae · Bali</p>
+      <span class="conf-date">日期待定，剩下的交給我</span>
+    </div>
+
+    <div class="page-nav">
+      <button class="cta" id="yesBtn" onclick="sayYes()">答應我，一起去</button>
+    </div>
+    <footer>Made with ♡ · Bali 2026</footer>
+  </section>
+
+</div>
+
+<script>
+  // 漂浮元素
+  const box=document.getElementById('floaters');
+  const emojis=['💖','💕','✨','🌊','🌸','💫'];
+  for(let i=0;i<14;i++){
+    const s=document.createElement('span');
+    s.textContent=emojis[Math.floor(Math.random()*emojis.length)];
+    s.style.left=Math.random()*100+'%';
+    s.style.animationDuration=(6+Math.random()*8)+'s';
+    s.style.animationDelay=(Math.random()*8)+'s';
+    s.style.fontSize=(14+Math.random()*14)+'px';
+    box.appendChild(s);
+  }
+
+  // 頁碼圓點
+  const pages=document.querySelectorAll('.page');
+  const dotsBox=document.getElementById('dots');
+  pages.forEach((p,i)=>{
+    const d=document.createElement('i');
+    if(i===0)d.classList.add('active');
+    dotsBox.appendChild(d);
+  });
+  const dots=dotsBox.querySelectorAll('i');
+  const deck=document.getElementById('deck');
+
+  function goPage(n){
+    const target=document.querySelector(`.page[data-page="${n}"]`);
+    if(target)target.scrollIntoView({behavior:'smooth'});
+  }
+  deck.addEventListener('scroll',()=>{
+    const idx=Math.round(deck.scrollTop / deck.clientHeight);
+    dots.forEach((d,i)=>d.classList.toggle('active',i===idx));
+  });
+
+  // 開啟禮物
+  function openGift(){
+    document.getElementById('envBox').classList.add('open');
+    document.getElementById('revealCard').classList.add('show');
+    document.getElementById('envHint').textContent='禮物已打開 ♡';
+  }
+
+  // 確認 + 愛心綻放
+  function sayYes(){
+    document.getElementById('passCard').style.display='none';
+    document.getElementById('yesBtn').style.display='none';
+    document.getElementById('passConfirmed').classList.add('show');
+    for(let i=0;i<24;i++){
+      const s=document.createElement('span');
+      s.textContent=emojis[Math.floor(Math.random()*emojis.length)];
+      s.style.position='fixed';
+      s.style.left=(40+Math.random()*20)+'%';
+      s.style.top='50%';
+      s.style.fontSize=(18+Math.random()*20)+'px';
+      s.style.pointerEvents='none';
+      s.style.zIndex='99';
+      document.body.appendChild(s);
+      const dx=(Math.random()-0.5)*300;
+      const dy=-(Math.random()*260+80);
+      s.animate([
+        {transform:'translate(0,0) rotate(0)',opacity:1},
+        {transform:`translate(${dx}px,${dy}px) rotate(${Math.random()*180-90}deg)`,opacity:0}
+      ],{duration:1200+Math.random()*600,easing:'ease-out'}).onfinish=()=>s.remove();
+    }
+  }
+</script>
+</body>
+</html>
